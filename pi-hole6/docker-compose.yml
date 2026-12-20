@@ -26,6 +26,9 @@ services:
       FTLCONF_dns_listeningMode: 'ALL'
       #FTLCONF_ntp_ipv4_active: 'false'
       #FTLCONF_ntp_ipv6_active: 'false'
+      # for internel domain with Caddy
+      FTLCONF_webserver_domain: ${WEBSERVER_DOMAIN}
+      FTLCONF_misc_dnsmasq_lines: ${MISC_DNSMASQ_LINES}
     hostname: pihole
     # Volumes store your data between container upgrades
     volumes:

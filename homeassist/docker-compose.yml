@@ -68,3 +68,31 @@ services:
       #start_period: 2m
  #   labels:
  #     - autoheal=true
+
+  ha-mcp:
+    container_name: ha-mcp
+    image: ghcr.io/homeassistant-ai/ha-mcp:latest
+    command: ha-mcp-web   # HTTP mode (image default is stdio)
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    environment:
+      - TZ=$TZ
+      - HOMEASSISTANT_URL=${HA_URL}
+      - HOMEASSISTANT_TOKEN=${HA_MCP_TOKEN}
+      - MCP_SECRET_PATH=${HA_MCP_SECRET_PATH}
+    extra_hosts:
+      # HA runs with network_mode: host, so reach it via the host gateway
+      - "host.docker.internal:host-gateway"
+    ports:
+      # localhost only: the plain /mcp endpoint has no auth
+      # - "127.0.0.1:8086:8086"
+      - "8086:8086"
+    volumes:
+      - ./ha-mcp:/home/mcpuser/.ha-mcp
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - homeassistant
+    restart: unless-stopped

@@ -1,0 +1,38 @@
+services:
+  acme:
+    image: neilpang/acme.sh
+    container_name: acme-sh
+    restart: unless-stopped
+    command: daemon
+    env_file: .env
+    environment:
+      - TZ=${TZ}
+      - DYNV6_TOKEN=${DYNDNS_TOKEN}
+    volumes:
+      # acme.sh configuration, account data and renewal state
+      - ./data:/acme.sh
+      # Certificates on the host
+      - /etc/letsencrypt:/etc/letsencrypt
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - proxy_net
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${PATH_ETC}:${PATH_ETC}:ro
+      - ./caddy_data:/data
+      - ./caddy_config:/config
+    networks:
+      - proxy_net
+
+networks:
+  proxy_net:
+    external: true

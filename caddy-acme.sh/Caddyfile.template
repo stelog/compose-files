@@ -1,0 +1,62 @@
+{
+	admin 0.0.0.0:2019 {
+		origins caddy:2019
+		enforce_origin
+	}
+}
+
+(internal_only) {
+	@external not remote_ip private_ranges
+	handle @external {
+		abort
+	}
+}
+
+domain.net, *.domain.net {
+	tls /etc/letsencrypt/domain.net/ecc/fullchain.pem /etc/letsencrypt/domain.net/ecc/key.pem
+	#reverse_proxy app:8080
+	import internal_only
+
+	@pihole host pihole.domain.net
+	handle @pihole {
+		redir / /admin/
+		reverse_proxy https://192.168.xxx.yyy:1234 {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	@jellyfin host jellyfin.domain.net
+	handle @jellyfin {
+		reverse_proxy 192.168.xxx.yy:8096
+	}
+
+	@fritzbox host fritzbox.domain.net
+	handle @fritzbox {
+		reverse_proxy https://192.168.xxx.1 {
+			# Fritzbox rejects unknown Host headers, so send its own address
+			header_up Host {upstream_hostport}
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	@nextcloud host nextcloud.domain.net
+	handle @nextcloud {
+		redir /.well-known/carddav /remote.php/dav/ 301
+		redir /.well-known/caldav /remote.php/dav/ 301
+		header Strict-Transport-Security "max-age=15552000; includeSubDomains"
+		reverse_proxy https://192.168.xxx.yyy {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	# Fallback für unbekannte Subdomains
+	handle {
+		abort
+	}
+}
